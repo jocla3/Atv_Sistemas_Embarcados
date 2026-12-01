@@ -1,6 +1,6 @@
 # Painel de iluminação
 
-Responsável — Rafael Fernandes (@rafaelcf29).
+Responsável — Caio Sena (@Caiosenas2101). Protótipo inicial — Rafael Fernandes (@rafaelcf29).
 
 Inicie os serviços conforme [o guia do Docker](../README.md) e abra http://localhost:1880/painel/.
 

@@ -1,6 +1,6 @@
 # Montagem do circuito
 
-Responsável — Caio Sena (@Caiosenas2101).
+Responsável — Rafael Fernandes (@rafaelcf29).
 
 Consulte `circuito.svg` e `circuito.txt`. O desenho representa as conexões elétricas, sem fixar posições na protoboard.
 

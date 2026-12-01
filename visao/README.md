@@ -1,5 +1,7 @@
 # Módulo de visão
 
+Responsável — Caio Sena (@Caiosenas2101).
+
 Transforma até três celulares em câmeras de corredor. O YOLO detecta as pessoas, o ByteTrack acompanha cada uma e o módulo publica as contagens no MQTT.
 
 ## Executar no Windows

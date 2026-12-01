@@ -4,10 +4,10 @@ Projeto do Grupo 3 de Sistemas Embarcados da CESAR School. Até três celulares 
 
 | Integrante | GitHub | Responsabilidade |
 | --- | --- | --- |
-| João Cláudio Cavalcanti Beltrão Filho | [jocla3](https://github.com/jocla3) | Firmware, integração e representação |
+| João Cláudio Cavalcanti Beltrão Filho | [jocla3](https://github.com/jocla3) | Firmware do ESP32, integração geral e representação |
 | Raul Vila Nova | [raulvnc](https://github.com/raulvnc) | Broker MQTT, back-end e comunicação |
-| Caio Sena | [Caiosenas2101](https://github.com/Caiosenas2101) | Circuito, sensores e testes de hardware |
-| Rafael Fernandes | [rafaelcf29](https://github.com/rafaelcf29) | Interface, documentação e apresentação |
+| Caio Sena | [Caiosenas2101](https://github.com/Caiosenas2101) | Interface do painel, idealização do uso das câmeras, integração dos celulares e detecção de pessoas |
+| Rafael Fernandes | [rafaelcf29](https://github.com/rafaelcf29) | Circuito, testes de hardware, protótipo inicial da interface, documentação e apresentação |
 
 ## Executar
 

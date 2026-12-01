@@ -1,6 +1,6 @@
 # Verificação da montagem
 
-Responsável — Caio (@Caiosenas2101).
+Responsável — Rafael (@rafaelcf29).
 
 | Etapa | Conferência | Registro |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Testes do painel
 
-Responsável — Rafael (@rafaelcf29).
+Responsável — Caio (@Caiosenas2101).
 
 Abra http://localhost:1880/painel/ com os serviços em execução.
 
