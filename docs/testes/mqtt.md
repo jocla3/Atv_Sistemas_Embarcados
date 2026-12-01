@@ -12,6 +12,8 @@ Em `applications/`, rode `docker compose up -d` e use os comandos do [guia dos s
 | Desconectar o Wi-Fi do ESP32 | O painel deixa de aceitar comandos e o controle local continua |
 | Reconectar o ESP32 | O painel recebe a leitura atual e nenhum comando antigo é reaplicado |
 | Reiniciar a placa em modo manual | A placa volta no modo automático |
+| Parar todas as câmeras | `grupo3/fluxo/status` vai para offline e a ocupação para de ser publicada |
+| Reiniciar o broker após enviar `POST /api/config` | O Node-RED publica a configuração de novo |
 | Desligar o broker | O controle local continua e a placa volta a publicar quando o broker retornar |
 
 Registre as mensagens e os logs. Identifique os resultados obtidos com cliente MQTT de teste e os obtidos com a placa física.

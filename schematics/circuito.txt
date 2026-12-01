@@ -1,6 +1,7 @@
 Circuito proposto — validar valores dos resistores disponíveis.
-3V3 -- LDR --+-- resistor 10 kohm -- GND
-            +-- GPIO34 (D34)
-GPIO23 (D23) -- resistor 220 ou 330 ohm -- anodo LED
-Catodo LED -- GND
-Alimentação da placa via USB. LED afastado do LDR.
+GPIO25 (D25) -- resistor 220 ou 330 ohm -- anodo LED corredor 1
+GPIO26 (D26) -- resistor 220 ou 330 ohm -- anodo LED corredor 2
+GPIO27 (D27) -- resistor 220 ou 330 ohm -- anodo LED corredor 3
+Catodos dos LEDs -- GND
+Opcional: OLED SSD1306 -- VCC no 3V3, GND no GND, SDA no GPIO21 (D21), SCL no GPIO22 (D22)
+Alimentação da placa via USB.

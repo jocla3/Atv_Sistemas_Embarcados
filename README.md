@@ -1,6 +1,6 @@
-# Monitoramento e Iluminação Automática Inteligente
+# Iluminação Inteligente com Análise de Fluxo de Pessoas
 
-Projeto do Grupo 3 de Sistemas Embarcados da CESAR School. O ESP32 lê a luminosidade pelo LDR, controla um LED e envia o estado para um painel web via MQTT. O painel permite manter o controle automático ou forçar a luz ligada ou desligada.
+Projeto do Grupo 3 de Sistemas Embarcados da CESAR School. Até três celulares funcionam como câmeras de corredores de um mercado. Uma IA no computador conta as pessoas, e o painel mostra por qual corredor passa mais gente. O ESP32 tem um LED por corredor e acende o LED quando a câmera daquele corredor vê alguém. Não há sensor físico.
 
 | Integrante | GitHub | Responsabilidade |
 | --- | --- | --- |
@@ -11,10 +11,11 @@ Projeto do Grupo 3 de Sistemas Embarcados da CESAR School. O ESP32 lê a luminos
 
 ## Executar
 
-1. Monte o circuito do [esquemático](schematics/README.md). A junção do LDR com o resistor de 10 kΩ vai ao GPIO34. O GPIO23 aciona o LED por um resistor de 220 Ω ou 330 Ω.
-2. Na pasta `applications/`, rode `docker compose up -d`. O Node-RED carrega o fluxo automaticamente.
+1. Monte o circuito do [esquemático](schematics/README.md).
+2. Com o Docker aberto, execute `visao/iniciar.ps1` (Windows) ou `visao/iniciar.sh`. Use `-ComPlaca` no Windows quando o ESP32 for participar. Veja o [guia do módulo de visão](visao/README.md).
 3. Configure o Wi-Fi e o endereço do broker no [firmware](esp32-esp8266/README.md). Grave o sketch no ESP32 e conecte a placa à mesma rede do computador.
-4. Abra [o painel](http://localhost:1880/painel/) no computador que executa o Docker. Quando o ESP32 ficar online, cubra e ilumine o LDR. Em seguida, teste os três modos pelo painel.
+4. Abra [o painel](http://localhost:1880/painel/) no computador que executa o Docker. Na aba Câmeras, clique em **Ligar todas** e leia cada QR code com um celular na mesma rede.
+5. Quando o ESP32 ficar online, ande em frente às câmeras, observe os LEDs e teste os três modos na aba Iluminação.
 
 O broker usa a porta 1883 e aceita conexões anônimas para a bancada. Use uma rede local confiável. O painel e o editor do Node-RED ficam disponíveis no computador que executa o Docker.
 
@@ -22,9 +23,19 @@ O broker usa a porta 1883 e aceita conexões anônimas para a bancada. Use uma r
 
 O [roteiro de demonstração](applications/README.md#demonstração-sem-o-esp32) mostra como repetir o fluxo com um cliente MQTT de teste, inclusive se o Colima apresentar problemas de acesso ao painel.
 
+## Privacidade e LGPD
+
+- **Processamento local.** A imagem vai do celular ao computador do grupo por HTTPS, na rede local. O aplicativo IP Webcam, alternativa opcional, transmite sem criptografia.
+- **Sem gravação.** Os quadros ficam na memória até serem processados e são descartados. O vídeo do painel só abre no próprio computador.
+- **Sem identificação.** Não há reconhecimento facial. Os números do rastreamento são temporários, valem dentro de uma câmera e não são gravados.
+- **Só agregados.** Pelo MQTT passam contagens e uma grade numérica. O histórico guarda médias por minuto durante 24 horas.
+- **Transparência.** Avise as pessoas antes de filmar. Numa loja real, haveria aviso visível de monitoramento.
+
+O módulo usa a biblioteca Ultralytics, com licença AGPL-3.0.
+
 ## Documentação
 
 - [Arquitetura](docs/ARQUITETURA.md) e [contrato MQTT](docs/PROTOCOLO_MQTT.md)
-- [Serviços](applications/README.md), [firmware](esp32-esp8266/README.md) e [painel](applications/frontend/README.md)
-- Roteiros de testes de [hardware](docs/testes/hardware.md), [firmware](docs/testes/firmware.md), [MQTT](docs/testes/mqtt.md) e [interface](docs/testes/interface.md)
+- [Serviços](applications/README.md), [firmware](esp32-esp8266/README.md) e [painel](applications/frontend/README.md) e [módulo de visão](visao/README.md)
+- Roteiros de testes de [hardware](docs/testes/hardware.md), [firmware](docs/testes/firmware.md), [MQTT](docs/testes/mqtt.md), [visão](docs/testes/visao.md) e [interface](docs/testes/interface.md)
 - [Contribuições do checkpoint](docs/CONTRIBUICOES.md) e [relatório](docs/Relatorio_CheckPoint_Grupo_3.docx)
