@@ -29,7 +29,7 @@ function mostrarHistorico(registros) {
     const linhas = registros.map(registro => {
         const linha = document.createElement('tr');
         const hora = new Date(registro.recebidoEm).toLocaleTimeString('pt-BR');
-        for (const valor of [hora, registro.ldr, textoLuz(registro.luz), nomes[registro.modo]]) {
+        for (const valor of [hora, registro.pessoas, textoLuz(registro.luz), nomes[registro.modo]]) {
             const celula = document.createElement('td');
             celula.textContent = valor;
             linha.appendChild(celula);
@@ -44,7 +44,7 @@ function mostrarEstado(dados) {
     const estado = placaDisponivel ? dados.estado : null;
     conexao.textContent = estado?.simulado ? 'Online · teste MQTT' : conexoes[dados.conexao];
     origemLuz.textContent = estado?.simulado ? 'Estado informado pelo cliente de teste' : 'Estado informado pelo ESP32';
-    leitura.textContent = estado?.ldr ?? '—';
+    leitura.textContent = estado?.pessoas ?? '—';
     luz.textContent = estado ? textoLuz(estado.luz) : '—';
     modo.textContent = estado ? nomes[estado.modo] : '—';
     for (const botao of botoes) {

@@ -3,15 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grupo 3 · Monitoramento e Iluminação</title>
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#070b16">
+<title>Grupo 3 · Iluminação e fluxo de pessoas</title>
 <link rel="stylesheet" href="style.css">
+<script src="abas.js" defer></script>
 <script src="app.js" defer></script>
+<script src="cameras.js" defer></script>
+<script src="fluxo.js" defer></script>
+<script src="reiniciar.js" defer></script>
 </head>
 <body>
 <main>
-<header><p class="eyebrow">CESAR School · Sistemas Embarcados · Grupo 3</p><h1>Monitoramento e iluminação</h1></header>
+<header>
+<p class="eyebrow">CESAR School · Sistemas Embarcados · Grupo 3</p>
+<h1>Iluminação e fluxo de pessoas</h1>
+<nav class="tabs" role="tablist" aria-label="Seções do painel">
+<button role="tab" id="tab-cameras" aria-controls="aba-cameras" aria-selected="true">Câmeras</button>
+<button role="tab" id="tab-fluxo" aria-controls="aba-fluxo" aria-selected="false" tabindex="-1">Fluxo</button>
+<button role="tab" id="tab-iluminacao" aria-controls="aba-iluminacao" aria-selected="false" tabindex="-1">Iluminação</button>
+</nav>
+</header>
+
+<div id="aba-cameras" role="tabpanel" aria-labelledby="tab-cameras">
+<p id="cam-aviso" class="aviso" role="status" hidden></p>
+<section class="panel ranking">
+<div class="titulo-linha"><h2>Passagens por corredor hoje</h2><span id="cam-simulado" class="selo" hidden>Dados simulados</span></div>
+<p id="ranking-destaque" class="destaque" aria-live="polite">Nenhuma passagem registrada hoje.</p>
+<ol id="ranking" class="barras"></ol>
+</section>
+<div class="titulo-linha barra-cameras">
+<h2>Câmeras</h2>
+<div class="buttons compactos"><button id="ligar-todas" class="principal" disabled>Ligar todas</button><button id="desligar-todas" disabled>Desligar todas</button></div>
+</div>
+<div id="cameras" class="cameras"></div>
+<p class="nota">A imagem é processada neste computador e descartada em seguida. Não há gravação nem reconhecimento facial. Cada passagem é contada por câmera: quem passa em dois corredores conta uma vez em cada um.</p>
+</div>
+
+<div id="aba-fluxo" role="tabpanel" aria-labelledby="tab-fluxo" hidden>
+<p id="fluxo-alerta" class="alerta" role="alert" hidden></p>
+<section class="cards" aria-label="Resumo do fluxo">
+<article><h2>Pessoas agora</h2><p id="fx-total" class="value">—</p><span id="fx-estado">Conectando…</span></article>
+<article><h2>Passagens hoje</h2><p id="fx-passagens" class="value">—</p><span>Soma dos corredores</span></article>
+<article><h2>Câmera no ESP32</h2><p id="fx-fonte" class="value">—</p><span id="fx-fonte-nota">Conexão com a detecção</span></article>
+</section>
+<section class="panel">
+<div class="titulo-linha"><h2>Planta da loja</h2>
+<fieldset class="segmento"><legend class="oculto">Camada da planta</legend>
+<label><input type="radio" name="camada" value="ocupacao" checked><span>Ocupação</span></label>
+<label><input type="radio" name="camada" value="calor"><span>Mapa de calor</span></label>
+</fieldset></div>
+<div class="planta"><canvas id="calor" width="640" height="320" hidden aria-hidden="true"></canvas><svg id="planta" viewBox="0 0 640 320" role="img" aria-label="Planta da loja com a ocupação de cada zona"></svg></div>
+<div class="escala"><span id="escala-min">0 pessoas</span><i aria-hidden="true"></i><span id="escala-max">5 ou mais</span></div>
+<p id="planta-nota" class="nota"></p>
+</section>
+<section class="panel">
+<div class="titulo-linha"><h2>Pessoas por zona na última hora</h2></div>
+<p id="grafico-pico" class="nota">A primeira média aparece depois de um minuto de dados.</p>
+<div id="legenda" class="legenda"></div>
+<div class="grafico"><svg id="grafico" tabindex="0" role="img" aria-label="Média de pessoas por minuto em cada zona. Use as setas para percorrer."></svg><div id="dica" class="dica" hidden></div></div>
+<details><summary>Ver em tabela</summary><div class="table-wrap"><table><thead id="tab-cab"></thead><tbody id="tab-corpo"></tbody></table></div></details>
+</section>
+</div>
+
+<div id="aba-iluminacao" role="tabpanel" aria-labelledby="tab-iluminacao" hidden>
 <section class="cards" aria-label="Estado do ESP32">
-<article><h2>Leitura do LDR</h2><p id="reading" class="value">—</p><span>Leitura bruta de 0 a 4095</span></article>
+<article><h2>Pessoas na loja</h2><p id="reading" class="value">—</p><span>Contagem recebida pelo ESP32</span></article>
 <article><h2>Iluminação</h2><p id="light" class="value" aria-live="polite">—</p><span id="light-source">Estado informado pelo ESP32</span></article>
 <article><h2>Modo</h2><p id="mode" class="value">—</p><span id="connection" role="status">Conectando…</span></article>
 </section>
@@ -20,7 +77,36 @@
 <button data-mode="ligada" aria-pressed="false" disabled>Forçar ligada</button>
 <button data-mode="desligada" aria-pressed="false" disabled>Forçar desligada</button>
 </div><p id="command-status" role="status"></p></section>
-<section class="panel"><h2>Histórico de leituras</h2><div class="table-wrap"><table><thead><tr><th>Horário</th><th>LDR</th><th>Iluminação</th><th>Modo</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<section class="panel"><h2>Histórico da placa</h2><div class="table-wrap"><table><thead><tr><th>Horário</th><th>Pessoas</th><th>Iluminação</th><th>Modo</th></tr></thead><tbody id="history"></tbody></table></div></section>
+</div>
+<footer class="rodape">
+<div><h2>Reiniciar cenário</h2><p>Zera as contagens e começa de novo, sem desconectar os celulares.</p></div>
+<div class="rodape-acao"><p id="reiniciar-aviso" role="status"></p><button id="reiniciar" class="perigo-borda">Reiniciar cenário</button></div>
+</footer>
 </main>
+
+<dialog id="reiniciar-janela" aria-labelledby="reiniciar-titulo" aria-describedby="reiniciar-texto">
+<div class="dialogo">
+<h2 id="reiniciar-titulo">Reiniciar o cenário?</h2>
+<p id="reiniciar-texto">Serão apagados as passagens de hoje, o ranking, o gráfico da última hora, o mapa de calor e o histórico da placa. Não dá para desfazer.</p>
+<p class="nota">As câmeras continuam ligadas, e os nomes dos corredores são mantidos.</p>
+<div class="buttons compactos"><button id="reiniciar-cancelar" autofocus>Cancelar</button><button id="reiniciar-confirmar" class="perigo">Sim, reiniciar</button></div>
+</div>
+</dialog>
+
+<template id="modelo-camera">
+<article class="camera">
+<div class="titulo-linha"><input class="cam-nome" maxlength="30" aria-label="Nome do corredor"><span class="chip"></span></div>
+<div class="previa"><img alt="" crossorigin="anonymous" hidden><div class="vazio"></div></div>
+<dl class="numeros"><div><dt>Pessoas agora</dt><dd class="n-pessoas">—</dd></div><div><dt>Passagens hoje</dt><dd class="n-passagens">—</dd></div><div><dt>Quadros/s</dt><dd class="n-fps">—</dd></div></dl>
+<div class="form cam-form">
+<label>Conectar por<select class="cam-tipo"><option value="celular">Celular (QR code)</option><option value="url">Aplicativo IP Webcam</option><option value="webcam">Webcam deste computador</option></select></label>
+<label class="campo-fonte">Endereço<input class="cam-fonte"></label>
+<label>Luz controlada<select class="cam-zona"><option value="corredorA">LED 1 (GPIO25)</option><option value="corredorB">LED 2 (GPIO26)</option><option value="caixa">LED 3 (GPIO27)</option></select></label>
+</div>
+<div class="buttons compactos"><button class="cam-ligar principal">Ligar câmera</button></div>
+<p class="cam-msg" role="status"></p>
+</article>
+</template>
 </body>
 </html>

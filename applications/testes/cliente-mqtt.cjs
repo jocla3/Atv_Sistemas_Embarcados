@@ -3,13 +3,15 @@
 const mqtt = require('mqtt');
 
 const topicos = 'grupo3/iluminacao/';
+const topicoOcupacao = 'grupo3/fluxo/ocupacao';
+const zonas = ['corredorA', 'corredorB', 'caixa'];
 const modos = ['automatico', 'ligada', 'desligada'];
-const leituras = [2200, 1200, 1600, 2200];
 const broker = process.env.GRUPO3_DEMO_BROKER || 'mqtt://mqtt:1883';
 
 let modo = 'automatico';
-let luz = false;
-let indice = 0;
+let tempoApagar = 10000;
+let ocupacao = null;
+const ultimaPresenca = {};
 let intervalo;
 let encerrando = false;
 
@@ -20,15 +22,20 @@ const cliente = mqtt.connect(broker, {
 });
 
 function publicarLeitura(confirmacao) {
-    const ldr = leituras[indice];
-    if (modo === 'automatico') {
-        if (ldr <= 1500) luz = true;
-        else if (ldr >= 1800) luz = false;
-    } else {
-        luz = modo === 'ligada';
+    // Mesmas regras do firmware.
+    const agora = Date.now();
+    const camera = ocupacao && agora - ocupacao.recebidaEm <= 5000 ? ocupacao : null;
+    const luzes = {};
+    for (const zona of zonas) {
+        if (camera && camera.zonas[zona] > 0) ultimaPresenca[zona] = agora;
+        const ocupada = zona in ultimaPresenca && agora - ultimaPresenca[zona] < tempoApagar;
+        luzes[zona] = modo === 'automatico' ? ocupada : modo === 'ligada';
     }
 
-    const leitura = { ldr, luz, modo, simulado: true };
+    const leitura = {
+        luz: Object.values(luzes).some(Boolean), modo, zonas: luzes,
+        pessoas: camera ? camera.total : 0, fonte: camera ? 'camera' : 'nenhuma', simulado: true
+    };
     if (confirmacao) leitura.confirmacao = confirmacao;
     cliente.publish(topicos + 'telemetria', JSON.stringify(leitura));
     console.log(leitura);
@@ -56,22 +63,33 @@ async function encerrar(erro) {
 
 cliente.on('connect', async () => {
     try {
-        await cliente.subscribeAsync(topicos + 'comando');
+        await cliente.subscribeAsync([topicos + 'comando', topicos + 'config', topicoOcupacao]);
         await cliente.publishAsync(topicos + 'status', 'online', { qos: 1, retain: true });
         publicarLeitura();
         intervalo = setInterval(() => {
-            indice = (indice + 1) % leituras.length;
             publicarLeitura();
-        }, 2500);
+        }, 1000);
     } catch (erro) {
         void encerrar(erro);
     }
 });
 
 cliente.on('message', (topico, payload) => {
-    if (encerrando || topico !== topicos + 'comando') return;
+    if (encerrando) return;
 
     const texto = payload.toString();
+    if (topico !== topicos + 'comando') {
+        let dado;
+        try {
+            dado = JSON.parse(texto);
+        } catch {
+            return;
+        }
+        if (topico === topicoOcupacao && dado?.zonas) ocupacao = { ...dado, recebidaEm: Date.now() };
+        if (topico === topicos + 'config' && dado?.tempoApagarS >= 2) tempoApagar = dado.tempoApagarS * 1000;
+        return;
+    }
+
     let comando = { modo: texto };
     if (texto.startsWith('{')) {
         try {
@@ -90,4 +108,4 @@ cliente.on('close', () => void encerrar(new Error('A conexão com o broker foi e
 process.once('SIGINT', () => void encerrar());
 process.once('SIGTERM', () => void encerrar());
 
-console.log('Demonstração com leituras simuladas. Use um broker separado da bancada.');
+console.log('Demonstração com a placa simulada. Use um broker separado da bancada.');

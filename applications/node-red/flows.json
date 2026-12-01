@@ -33,7 +33,8 @@
     "wires": [
       [
         "debug-grupo3",
-        "registrar-estado"
+        "registrar-estado",
+        "fp-telemetria"
       ]
     ]
   },
@@ -167,7 +168,7 @@
     "type": "function",
     "z": "grupo3",
     "name": "Registrar estado da placa",
-    "func": "const prefixo = 'grupo3/iluminacao/';\nif (msg.topic === prefixo + 'status') {\n    if (msg.payload === 'online' || msg.payload === 'offline') {\n        flow.set('placaOnline', msg.payload === 'online');\n        if (msg.payload === 'offline') flow.set('telemetriaAtual', null);\n    }\n    return;\n}\n\nconst dado = msg.payload;\nconst modos = ['automatico', 'ligada', 'desligada'];\nif (!dado || !Number.isInteger(dado.ldr) || dado.ldr < 0 || dado.ldr > 4095 ||\n    typeof dado.luz !== 'boolean' || !modos.includes(dado.modo)) {\n    return;\n}\n\nconst simulado = dado.simulado === true;\nconst estado = { ldr: dado.ldr, luz: dado.luz, modo: dado.modo, simulado, recebidoEm: Date.now() };\nflow.set('telemetriaAtual', estado);\n\nconst historico = flow.get('historico') || [];\nconst anterior = historico[0];\nif (!anterior || anterior.ldr !== estado.ldr || anterior.luz !== estado.luz || anterior.modo !== estado.modo || anterior.simulado !== simulado) {\n    flow.set('historico', [estado, ...historico].slice(0, 20));\n}\n\nif (typeof dado.confirmacao === 'string' && /^[0-9a-f]{1,32}$/.test(dado.confirmacao)) {\n    const confirmacoes = flow.get('confirmacoes') || [];\n    flow.set('confirmacoes', [{ id: dado.confirmacao, modo: estado.modo, simulado }, ...confirmacoes].slice(0, 20));\n}",
+    "func": "const prefixo = 'grupo3/iluminacao/';\nif (msg.topic === prefixo + 'status') {\n    if (msg.payload === 'online' || msg.payload === 'offline') {\n        flow.set('placaOnline', msg.payload === 'online');\n        if (msg.payload === 'offline') flow.set('telemetriaAtual', null);\n    }\n    return;\n}\n\nconst dado = msg.payload;\nconst modos = ['automatico', 'ligada', 'desligada'];\nif (!dado || !Number.isInteger(dado.pessoas) || dado.pessoas < 0 || dado.pessoas > 50 ||\n    typeof dado.luz !== 'boolean' || !modos.includes(dado.modo)) {\n    return;\n}\n\nconst simulado = dado.simulado === true;\nconst estado = { pessoas: dado.pessoas, luz: dado.luz, modo: dado.modo, simulado, recebidoEm: Date.now() };\nflow.set('telemetriaAtual', estado);\n\nconst historico = flow.get('historico') || [];\nconst anterior = historico[0];\nif (!anterior || anterior.pessoas !== estado.pessoas || anterior.luz !== estado.luz || anterior.modo !== estado.modo || anterior.simulado !== simulado) {\n    flow.set('historico', [estado, ...historico].slice(0, 20));\n}\n\nif (typeof dado.confirmacao === 'string' && /^[0-9a-f]{1,32}$/.test(dado.confirmacao)) {\n    const confirmacoes = flow.get('confirmacoes') || [];\n    flow.set('confirmacoes', [{ id: dado.confirmacao, modo: estado.modo, simulado }, ...confirmacoes].slice(0, 20));\n}",
     "outputs": 0,
     "noerr": 0,
     "initialize": "",
@@ -189,7 +190,8 @@
     "y": 440,
     "wires": [
       [
-        "registrar-conexao"
+        "registrar-conexao",
+        "fp-republicar"
       ]
     ]
   },
@@ -293,5 +295,345 @@
     "x": 750,
     "y": 540,
     "wires": []
+  },
+  {
+    "id": "fp-entrada",
+    "type": "mqtt in",
+    "z": "grupo3",
+    "name": "fluxo de pessoas",
+    "topic": "grupo3/fluxo/+",
+    "qos": "1",
+    "datatype": "auto-detect",
+    "broker": "broker-grupo3",
+    "x": 180,
+    "y": 720,
+    "wires": [
+      [
+        "fp-registrar"
+      ]
+    ]
+  },
+  {
+    "id": "fp-registrar",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Registrar fluxo",
+    "func": "const assunto = msg.topic.split('/').pop();\nconst zonasValidas = ['corredorA', 'corredorB', 'caixa'];\nconst inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;\n\nif (assunto === 'status') {\n    if (msg.payload === 'online' || msg.payload === 'offline') flow.set('fluxoOnline', msg.payload === 'online');\n    return;\n}\n\nconst dado = msg.payload;\nif (!dado || typeof dado !== 'object' || Array.isArray(dado)) return;\nconst simulado = dado.simulado === true;\n\nif (assunto === 'ocupacao') {\n    if (!dado.zonas || typeof dado.zonas !== 'object') return;\n    const nomes = Object.keys(dado.zonas);\n    if (!nomes.length || nomes.some(n => !zonasValidas.includes(n) || !inteiro(dado.zonas[n], 0, 50)) || !inteiro(dado.total, 0, 50)) return;\n    const agora = Date.now();\n    flow.set('ocupacao', { zonas: dado.zonas, total: dado.total, simulado, recebidoEm: agora });\n\n    const minuto = Math.floor(agora / 60000) * 60000;\n    let soma = flow.get('somaMinuto');\n    if (!soma || soma.minuto !== minuto || soma.simulado !== simulado) {\n        if (soma) node.send({ payload: soma });\n        soma = { minuto, simulado, zonas: {} };\n    }\n    for (const nome of nomes) {\n        const s = soma.zonas[nome] || { n: 0, soma: 0, max: 0 };\n        s.n++;\n        s.soma += dado.zonas[nome];\n        s.max = Math.max(s.max, dado.zonas[nome]);\n        soma.zonas[nome] = s;\n    }\n    flow.set('somaMinuto', soma);\n    return;\n}\n\nif (assunto === 'eventos') {\n    if (!['passagem', 'entrada', 'saida'].includes(dado.tipo) || !inteiro(dado.camera, 1, 3)) return;\n    const chave = simulado ? 'diaSimulado' : 'dia';\n    const data = new Date().toLocaleDateString('sv-SE');\n    let dia = flow.get(chave, 'arquivo');\n    if (!dia || dia.data !== data) dia = { data, entradas: 0, saidas: 0, passagens: {} };\n    if (dado.tipo === 'passagem') dia.passagens[dado.camera] = (dia.passagens[dado.camera] || 0) + 1;\n    else dia[dado.tipo === 'entrada' ? 'entradas' : 'saidas']++;\n    flow.set(chave, dia, 'arquivo');\n    return;\n}\n\nif (assunto === 'cameras') {\n    if (!Array.isArray(dado.cameras) || dado.cameras.length > 3) return;\n    const estados = ['desligada', 'aguardando', 'online', 'sem_sinal'];\n    const lista = dado.cameras.filter(c => c && inteiro(c.id, 1, 3) && typeof c.nome === 'string' && c.nome.length <= 30 &&\n        Array.isArray(c.zonas) && c.zonas.length && c.zonas.every(n => zonasValidas.includes(n)) &&\n        estados.includes(c.estado) && inteiro(c.pessoas, 0, 300))\n        .map(c => ({ id: c.id, nome: c.nome, zonas: c.zonas, estado: c.estado, pessoas: c.pessoas,\n            fps: Number.isFinite(c.fps) ? c.fps : 0,\n            permanenciaS: Number.isFinite(c.permanenciaS) ? c.permanenciaS : null }));\n    flow.set('cameras', { lista, simulado, recebidoEm: Date.now() });\n}",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 460,
+    "y": 720,
+    "wires": [
+      [
+        "fp-minuto"
+      ]
+    ]
+  },
+  {
+    "id": "fp-relogio",
+    "type": "inject",
+    "z": "grupo3",
+    "name": "a cada minuto",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "*/1 0-23 * * *",
+    "once": false,
+    "payload": "",
+    "payloadType": "date",
+    "topic": "",
+    "x": 190,
+    "y": 780,
+    "wires": [
+      [
+        "fp-minuto"
+      ]
+    ]
+  },
+  {
+    "id": "fp-minuto",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Gravar minuto",
+    "func": "// Chega no fim de cada minuto, pela ocupação seguinte ou pelo relógio.\nlet soma = msg.payload;\nif (!soma || !soma.zonas) {\n    soma = flow.get('somaMinuto');\n    if (!soma || soma.minuto + 60000 > Date.now()) return;\n    flow.set('somaMinuto', null);\n}\nconst zonas = {};\nfor (const [nome, s] of Object.entries(soma.zonas)) {\n    zonas[nome] = { media: Math.round(s.soma / s.n * 100) / 100, max: s.max };\n}\nconst registros = flow.get('minutos', 'arquivo') || [];\nregistros.push({ ts: soma.minuto, simulado: soma.simulado, zonas });\nflow.set('minutos', registros.filter(r => r.ts > Date.now() - 86400000).slice(-1440), 'arquivo');",
+    "outputs": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 720,
+    "y": 750,
+    "wires": []
+  },
+  {
+    "id": "fp-entrada-mapa",
+    "type": "mqtt in",
+    "z": "grupo3",
+    "name": "mapa de calor",
+    "topic": "grupo3/fluxo/heatmap/+",
+    "qos": "1",
+    "datatype": "auto-detect",
+    "broker": "broker-grupo3",
+    "x": 180,
+    "y": 840,
+    "wires": [
+      [
+        "fp-mapa"
+      ]
+    ]
+  },
+  {
+    "id": "fp-mapa",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Guardar mapa de calor",
+    "func": "const camera = Number(msg.topic.split('/').pop());\nconst d = msg.payload;\nif (![1, 2, 3].includes(camera) || !d || !Number.isInteger(d.cols) || !Number.isInteger(d.linhas) ||\n    d.cols < 1 || d.cols > 64 || d.linhas < 1 || d.linhas > 64 || !Array.isArray(d.valores) ||\n    d.valores.length !== d.cols * d.linhas || d.valores.some(v => typeof v !== 'number' || !(v >= 0 && v <= 1))) return;\nconst mapas = flow.get('mapas') || {};\nmapas[camera] = { cols: d.cols, linhas: d.linhas, valores: d.valores, simulado: d.simulado === true, recebidoEm: Date.now() };\nflow.set('mapas', mapas);",
+    "outputs": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 840,
+    "wires": []
+  },
+  {
+    "id": "fp-telemetria",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Guardar zonas da placa",
+    "func": "const d = msg.payload;\nconst nomes = ['corredorA', 'corredorB', 'caixa'];\nif (!d || typeof d !== 'object' || !d.zonas || typeof d.zonas !== 'object') return;\nif (nomes.some(n => typeof d.zonas[n] !== 'boolean') ||\n    !Number.isInteger(d.pessoas) || d.pessoas < 0 || d.pessoas > 50 || !['camera', 'nenhuma'].includes(d.fonte)) return;\nconst zonas = {};\nfor (const n of nomes) zonas[n] = d.zonas[n];\nflow.set('telemetriaFluxo', { zonas, pessoas: d.pessoas, fonte: d.fonte, simulado: d.simulado === true, recebidoEm: Date.now() });",
+    "outputs": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "fp-http-fluxo",
+    "type": "http in",
+    "z": "grupo3",
+    "name": "Estado do fluxo",
+    "url": "/api/fluxo",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 920,
+    "wires": [
+      [
+        "fp-estado"
+      ]
+    ]
+  },
+  {
+    "id": "fp-estado",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Montar estado do fluxo",
+    "func": "const agora = Date.now();\nconst recente = (item, ms) => item && agora - item.recebidoEm <= ms ? item : null;\nconst broker = flow.get('brokerOnline') === true;\nconst cameras = broker ? recente(flow.get('cameras'), 5000) : null;\nconst ocupacao = broker && flow.get('fluxoOnline') === true ? recente(flow.get('ocupacao'), 5000) : null;\nconst placa = broker && flow.get('placaOnline') === true ? recente(flow.get('telemetriaFluxo'), 7000) : null;\nconst simulado = !!(cameras || ocupacao)?.simulado;\nconst dia = flow.get(simulado ? 'diaSimulado' : 'dia', 'arquivo');\nconst hoje = dia && dia.data === new Date().toLocaleDateString('sv-SE') ? dia : { entradas: 0, saidas: 0, passagens: {} };\nconst config = flow.get('configLoja', 'arquivo') || { lotacaoMax: 5, tempoApagarS: 10 };\nmsg.headers = { 'Cache-Control': 'no-store' };\nmsg.payload = {\n    servico: !!cameras, online: !!ocupacao, simulado,\n    zonas: ocupacao ? ocupacao.zonas : {}, total: ocupacao ? ocupacao.total : null,\n    cameras: (cameras ? cameras.lista : []).map(c => ({ ...c, passagensHoje: hoje.passagens[c.id] || 0 })),\n    entradasHoje: hoje.entradas, saidasHoje: hoje.saidas,\n    passagensHoje: Object.values(hoje.passagens).reduce((a, b) => a + b, 0),\n    placa: placa ? { fonte: placa.fonte, zonas: placa.zonas, pessoas: placa.pessoas, simulado: placa.simulado } : null,\n    config, lotado: !!ocupacao && ocupacao.total > config.lotacaoMax\n};\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 920,
+    "wires": [
+      [
+        "resposta-api"
+      ]
+    ]
+  },
+  {
+    "id": "fp-http-historico",
+    "type": "http in",
+    "z": "grupo3",
+    "name": "Histórico",
+    "url": "/api/fluxo/historico",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 980,
+    "wires": [
+      [
+        "fp-historico"
+      ]
+    ]
+  },
+  {
+    "id": "fp-historico",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Montar histórico",
+    "func": "msg.headers = { 'Cache-Control': 'no-store' };\nconst texto = msg.req.query.minutos ?? '60';\nconst minutos = Number(texto);\nif (!/^\\d+$/.test(String(texto)) || minutos < 1 || minutos > 1440) {\n    msg.statusCode = 400;\n    msg.payload = { erro: 'Use minutos de 1 a 1440.' };\n    return msg;\n}\nconst cameras = flow.get('cameras');\nconst simulado = !!(cameras && Date.now() - cameras.recebidoEm <= 5000 && cameras.simulado);\nconst registros = (flow.get('minutos', 'arquivo') || [])\n    .filter(r => r.simulado === simulado && r.ts > Date.now() - (minutos + 1) * 60000);\nmsg.payload = { minutos, simulado, registros };\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 980,
+    "wires": [
+      [
+        "resposta-api"
+      ]
+    ]
+  },
+  {
+    "id": "fp-http-mapa",
+    "type": "http in",
+    "z": "grupo3",
+    "name": "Mapa de calor",
+    "url": "/api/fluxo/heatmap",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1040,
+    "wires": [
+      [
+        "fp-ler-mapa"
+      ]
+    ]
+  },
+  {
+    "id": "fp-ler-mapa",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Montar mapa de calor",
+    "func": "msg.headers = { 'Cache-Control': 'no-store' };\nconst cameras = flow.get('cameras');\nconst simulado = !!(cameras && Date.now() - cameras.recebidoEm <= 5000 && cameras.simulado);\nconst mapas = {};\nfor (const [id, m] of Object.entries(flow.get('mapas') || {})) if (m.simulado === simulado) mapas[id] = m;\nmsg.payload = { simulado, cameras: mapas };\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1040,
+    "wires": [
+      [
+        "resposta-api"
+      ]
+    ]
+  },
+  {
+    "id": "fp-http-config",
+    "type": "http in",
+    "z": "grupo3",
+    "name": "Configuração",
+    "url": "/api/config",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1100,
+    "wires": [
+      [
+        "fp-config"
+      ]
+    ]
+  },
+  {
+    "id": "fp-config",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Validar configuração",
+    "func": "msg.headers = { 'Cache-Control': 'no-store' };\nconst tipo = msg.req.headers['content-type']?.split(';')[0].trim().toLowerCase();\nif (tipo !== 'application/json') {\n    msg.statusCode = 415;\n    msg.payload = { erro: 'Envie a configuração em JSON.' };\n    return [null, msg];\n}\nconst { lotacaoMax, tempoApagarS } = msg.payload || {};\nif (!Number.isInteger(lotacaoMax) || lotacaoMax < 1 || lotacaoMax > 50 ||\n    !Number.isInteger(tempoApagarS) || tempoApagarS < 2 || tempoApagarS > 120) {\n    msg.statusCode = 400;\n    msg.payload = { erro: 'Use lotação de 1 a 50 e tempo de 2 a 120 segundos.' };\n    return [null, msg];\n}\nconst config = { lotacaoMax, tempoApagarS };\nflow.set('configLoja', config, 'arquivo');\nmsg.statusCode = 202;\nmsg.payload = config;\nreturn [{ topic: 'grupo3/iluminacao/config', payload: JSON.stringify(config) }, msg];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1100,
+    "wires": [
+      [
+        "fp-saida-config"
+      ],
+      [
+        "resposta-api"
+      ]
+    ]
+  },
+  {
+    "id": "fp-republicar",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Republicar configuração",
+    "func": "// O Mosquitto não guarda mensagens retidas em disco. Ao reconectar, envia a configuração de novo.\nconst config = flow.get('configLoja', 'arquivo');\nif (msg.status.fill !== 'green') {\n    flow.set('fluxoOnline', false);\n    return;\n}\nif (config) return { topic: 'grupo3/iluminacao/config', payload: JSON.stringify(config) };",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1160,
+    "wires": [
+      [
+        "fp-saida-config"
+      ]
+    ]
+  },
+  {
+    "id": "fp-saida-config",
+    "type": "mqtt out",
+    "z": "grupo3",
+    "name": "Publicar retido",
+    "topic": "",
+    "qos": "1",
+    "retain": "true",
+    "broker": "broker-grupo3",
+    "x": 760,
+    "y": 1130,
+    "wires": []
+  },
+  {
+    "id": "fp-http-reiniciar",
+    "type": "http in",
+    "z": "grupo3",
+    "name": "Reiniciar cenário",
+    "url": "/api/reiniciar",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 180,
+    "y": 1220,
+    "wires": [
+      [
+        "fp-reiniciar"
+      ]
+    ]
+  },
+  {
+    "id": "fp-reiniciar",
+    "type": "function",
+    "z": "grupo3",
+    "name": "Zerar contagens",
+    "func": "msg.headers = { 'Cache-Control': 'no-store' };\nconst tipo = msg.req.headers['content-type']?.split(';')[0].trim().toLowerCase();\nif (tipo !== 'application/json') {\n    msg.statusCode = 415;\n    msg.payload = { erro: 'Envie o pedido em JSON.' };\n    return [null, msg];\n}\nif (msg.payload?.confirmar !== true) {\n    msg.statusCode = 400;\n    msg.payload = { erro: 'Confirme o reinício.' };\n    return [null, msg];\n}\nconst vazio = () => ({ data: new Date().toLocaleDateString('sv-SE'), entradas: 0, saidas: 0, passagens: {} });\nflow.set('dia', vazio(), 'arquivo');\nflow.set('diaSimulado', vazio(), 'arquivo');\nflow.set('minutos', [], 'arquivo');\nflow.set('somaMinuto', null);\nflow.set('mapas', {});\nflow.set('historico', []);\nmsg.statusCode = 200;\nmsg.payload = { ok: true };\n// Mensagem vazia e retida apaga do broker o mapa de calor antigo.\nreturn [[1, 2, 3].map(n => ({ topic: 'grupo3/fluxo/heatmap/' + n, payload: '' })), msg];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 1220,
+    "wires": [
+      [
+        "fp-saida-config"
+      ],
+      [
+        "resposta-api"
+      ]
+    ]
   }
 ]
