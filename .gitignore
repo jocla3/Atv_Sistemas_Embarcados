@@ -9,3 +9,10 @@ __pycache__/
 entregas/
 
 /esp32-esp8266/iluminacao/configuracao.h
+
+# Módulo de visão
+/visao/.venv/
+/visao/config.local.yaml
+/visao/certificado/
+.pytest_cache/
+*.pt

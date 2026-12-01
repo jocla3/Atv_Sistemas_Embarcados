@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Câmera do corredor</title>
+<style>
+:root { font-family: system-ui, sans-serif; color: #f3f5f0; background: #10241c; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: 20px max(16px, env(safe-area-inset-left)); max-width: 640px; margin: auto; }
+h1 { font-size: 1.4rem; margin: 0; }
+p { margin: 0; line-height: 1.5; }
+video { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: #000; border-radius: 12px; }
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.numeros div { background: #1b3a2d; border-radius: 12px; padding: 14px; }
+strong { display: block; font-size: 1.8rem; }
+button { font: inherit; font-weight: 600; padding: 16px; border: 0; border-radius: 10px; background: #8fd6b1; color: #10241c; }
+button.secundario { background: transparent; color: inherit; border: 1px solid #8fd6b1; }
+button:focus-visible { outline: 3px solid #f2a600; outline-offset: 3px; }
+small { opacity: .8; line-height: 1.5; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1 id="nome">Câmera do corredor</h1>
+<p id="estado" role="status">Toque em Transmitir e permita o uso da câmera.</p>
+<video id="video" playsinline muted autoplay></video>
+<div class="numeros"><div><strong id="pessoas">—</strong>pessoas agora</div><div><strong id="passagens">—</strong>passagens</div></div>
+<button id="ligar">Transmitir</button>
+<button id="trocar" class="secundario" hidden>Trocar câmera</button>
+<small>A imagem vai só para o computador do grupo, na mesma rede, e não é gravada. Mantenha esta página aberta e a tela ligada.</small>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const token = location.pathname.split('/').pop();
+const quadro = document.createElement('canvas');
+let fluxo = null, ativo = false, traseira = true, trava = null, sessao = 0;
+
+async function abrirCamera() {
+    fluxo?.getTracks().forEach(t => t.stop());
+    fluxo = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: traseira ? 'environment' : 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } }
+    });
+    el('video').srcObject = fluxo;
+    await el('video').play();
+}
+
+async function manterTela() {
+    try { trava = await navigator.wakeLock?.request('screen'); } catch { trava = null; }
+}
+
+function parar(texto) {
+    ativo = false;
+    sessao++;
+    fluxo?.getTracks().forEach(t => t.stop());
+    fluxo = null;
+    trava?.release().catch(() => {});
+    el('video').srcObject = null;
+    el('ligar').textContent = 'Transmitir';
+    el('trocar').hidden = true;
+    el('estado').textContent = texto;
+}
+
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+
+async function transmitir(minha) {
+    const video = el('video');
+    while (ativo && minha === sessao) {
+        const inicio = performance.now();
+        try {
+            if (video.videoWidth) {
+                const escala = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+                quadro.width = Math.round(video.videoWidth * escala);
+                quadro.height = Math.round(video.videoHeight * escala);
+                quadro.getContext('2d').drawImage(video, 0, 0, quadro.width, quadro.height);
+                const jpeg = await new Promise(r => quadro.toBlob(r, 'image/jpeg', .7));
+                // Só envia o próximo quadro depois da resposta: assim o atraso não acumula.
+                const resposta = await fetch('/f/' + token, {
+                    method: 'POST', body: jpeg, headers: { 'Content-Type': 'image/jpeg' }, signal: AbortSignal.timeout(4000)
+                });
+                if (minha !== sessao) return;
+                if (resposta.status === 410) return parar('A câmera foi desligada no painel. Leia o QR code de novo.');
+                if (!resposta.ok) throw new Error();
+                const dados = await resposta.json();
+                el('nome').textContent = dados.nome;
+                el('pessoas').textContent = dados.pessoas;
+                el('passagens').textContent = dados.passagens;
+                el('estado').textContent = 'Transmitindo';
+            }
+        } catch {
+            if (!ativo || minha !== sessao) return;
+            el('estado').textContent = 'Sem conexão com o computador. Tentando de novo…';
+            await esperar(1000);
+        }
+        await esperar(Math.max(0, 110 - (performance.now() - inicio)));
+    }
+}
+
+el('ligar').addEventListener('click', async () => {
+    if (ativo) return parar('Transmissão encerrada.');
+    if (!navigator.mediaDevices) return parar('Este navegador não libera a câmera. Use Chrome ou Safari pelo link https.');
+    try {
+        await abrirCamera();
+    } catch (erro) {
+        return parar(erro.name === 'NotAllowedError' ? 'Permissão negada. Libere a câmera nas configurações do navegador.' : 'Não foi possível abrir a câmera.');
+    }
+    ativo = true;
+    el('ligar').textContent = 'Parar';
+    el('trocar').hidden = false;
+    el('estado').textContent = 'Conectando…';
+    manterTela();
+    transmitir(++sessao);
+});
+
+el('trocar').addEventListener('click', async () => {
+    traseira = !traseira;
+    try { await abrirCamera(); } catch { parar('Não foi possível trocar de câmera.'); }
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (ativo && document.visibilityState === 'visible') manterTela();
+});
+</script>
+</body>
+</html>
