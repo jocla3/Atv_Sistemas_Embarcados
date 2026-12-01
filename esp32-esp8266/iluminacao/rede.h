@@ -6,6 +6,18 @@ struct Comando {
   char id[33];
 };
 
+struct Estado {
+  Modo modo;
+  bool zonas[NUM_ZONAS];
+  int pessoas;
+  Fonte fonte;
+  char confirmacao[33];
+};
+
 void iniciarRede();
 bool receberComando(Comando &comando);
-void registrarLeitura(int leitura, bool luzLigada, Modo modo, const char *confirmacao);
+bool receberFluxo(Ocupacao &ocupacao, bool &cameraOnline, int &tempoApagarS);
+void registrarEstado(const Estado &estado, const char *confirmacao);
+bool wifiConectado();
+bool mqttConectado();
+const char *nomeModo(Modo modo);
