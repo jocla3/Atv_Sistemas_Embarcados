@@ -15,9 +15,9 @@ O teste usa o firmware real com chamadas Arduino simuladas. Confere o LED de cad
 
 Em 12/11/2026, o sketch compilou para ESP32 Dev Module com o core Espressif 3.3.12, incluindo Wi-Fi e MQTT. O build com configuração de rede ocupou 915.400 bytes (69% da partição de aplicação).
 
-Em 01/12/2026, a versão com um LED por câmera, sem sensores, compilou no PlatformIO com o core Arduino 2.0.17, sem avisos (792.893 bytes de flash, 60,5%).
+Em 01/12/2026, a versão com um LED por câmera compilou no PlatformIO com o core Arduino 2.0.17, sem avisos (792.893 bytes de flash, 60,5%).
 
-Em 03/12/2026, a versão com o sensor infravermelho da porta compilou com o arduino-cli 1.6.0 e o core Espressif 3.3.12 para ESP32 Dev Module, sem avisos (`--warnings all`). Com configuração de rede preenchida, usou 951.004 bytes de flash (72% de 1.310.720) e 49.296 bytes de RAM global (15%). O teste acima passou a cobrir o plano B do sensor, a contagem só com câmera ativa, o filtro de disparos repetidos e o ruído. Falta gravar na placa; até lá, a [simulação no Wokwi](../../esp32-esp8266/simulacao/README.md) substitui as peças.
+Em 03/12/2026, a versão com o sensor infravermelho da porta compilou com o arduino-cli 1.6.0 e o core Espressif 3.3.12 para ESP32 Dev Module, sem avisos (`--warnings all`). Com configuração de rede preenchida, usou 951.004 bytes de flash (72% de 1.310.720) e 49.296 bytes de RAM global (15%). O teste acima passou a cobrir o plano B do sensor, a contagem só com câmera ativa, o filtro de disparos repetidos e o ruído. A [simulação no Wokwi](../../esp32-esp8266/simulacao/README.md) reproduz o circuito com o firmware real.
 
 ## Testes na placa
 

@@ -4,11 +4,11 @@
 <path d="M100 160H240 M360 160H530 M690 160H850"/><rect x="240" y="140" width="120" height="40"/><rect x="530" y="138" width="160" height="44"/>
 <path d="M100 240H240 M360 240H530 M690 240H850"/><rect x="240" y="220" width="120" height="40"/><rect x="530" y="218" width="160" height="44"/>
 <path d="M100 320H240 M360 320H530 M690 320H850"/><rect x="240" y="300" width="120" height="40"/><rect x="530" y="298" width="160" height="44"/>
-<path d="M850 160V370 M830 370H870 M836 378H864 M843 386H857"/><rect x="70" y="430" width="480" height="84" stroke-dasharray="6 6"/>
+<path d="M850 160V370 M830 370H870 M836 378H864 M843 386H857"/><rect x="70" y="430" width="480" height="84" stroke-dasharray="6 6"/><rect x="580" y="430" width="380" height="84"/>
 </g>
 <g font-family="Arial,sans-serif" fill="#173329">
 <text x="40" y="45" font-size="25" >Grupo 3 · Circuito proposto</text>
-<text x="40" y="76" font-size="16" >ESP32 DevKit · um LED por corredor (câmera)</text>
+<text x="40" y="76" font-size="16" >ESP32 DevKit · um LED por corredor (câmera) · sensor infravermelho na porta</text>
 <text x="45" y="146" font-size="15" >GPIO25 / D25</text>
 <text x="254" y="165" font-size="15" >220 ou 330 Ω</text>
 <text x="610" y="165" font-size="15" text-anchor="middle">LED corredor 1</text>
@@ -27,6 +27,8 @@
 <text x="885" y="384" font-size="16" >GND</text>
 <text x="90" y="462" font-size="18" >Opcional: OLED SSD1306 (I²C)</text>
 <text x="90" y="494" font-size="15" >VCC → 3V3 · GND → GND · SDA → GPIO21 · SCL → GPIO22</text>
+<text x="600" y="462" font-size="18" >Sensor IR de obstáculo (porta)</text>
+<text x="600" y="494" font-size="15" >VCC → 3V3 · GND → GND · OUT → GPIO33</text>
 <text x="40" y="560" font-size="15" >Alimentação do ESP32 por USB. GND comum. Conferir os resistores antes de energizar.</text>
 </g>
 </svg>

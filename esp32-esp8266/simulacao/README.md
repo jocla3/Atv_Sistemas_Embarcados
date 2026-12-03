@@ -1,6 +1,6 @@
 # Simulação do circuito no Wokwi
 
-Enquanto as peças não chegam, o [Wokwi](https://wokwi.com) simula a placa com o firmware real. O botão azul faz o papel do sensor infravermelho da porta: como o sensor, ele leva o GPIO33 ao GND ao ser acionado. O botão tem trepidação simulada, o que exercita o filtro do firmware.
+O [Wokwi](https://wokwi.com) simula a placa com o firmware real, sem precisar montar o circuito. O botão azul faz o papel do sensor infravermelho da porta: como o sensor, ele leva o GPIO33 ao GND ao ser acionado. O botão tem trepidação simulada, o que exercita o filtro do firmware.
 
 | Peça simulada | Ligação |
 | --- | --- |

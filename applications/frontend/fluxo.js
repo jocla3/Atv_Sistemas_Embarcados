@@ -48,7 +48,7 @@
             d.placa.fonte === 'sensor' ? 'Sem câmera: a porta acende as luzes' : 'Informado pelo ESP32';
         $('fx-porta').textContent = d.placa?.porta ?? '—';
         $('fx-porta-nota').textContent = !d.placa ? 'ESP32 sem dados' :
-            d.placa.porta === null ? 'Firmware sem sensor' : 'Desde que a placa ligou';
+            d.placa.porta === null ? 'Contagem indisponível' : 'Desde que a placa ligou';
         const alerta = $('fluxo-alerta');
         const mensagem = d.lotado ? `Lotação ultrapassada: ${d.total} pessoas, limite de ${d.config.lotacaoMax}.` : '';
         if (alerta.textContent !== mensagem) alerta.textContent = mensagem;
