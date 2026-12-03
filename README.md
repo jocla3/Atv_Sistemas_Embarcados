@@ -1,6 +1,6 @@
 # Iluminação Inteligente com Análise de Fluxo de Pessoas
 
-Projeto do Grupo 3 de Sistemas Embarcados da CESAR School. Até três celulares funcionam como câmeras de corredores de um mercado. Uma IA no computador conta as pessoas, e o painel mostra por qual corredor passa mais gente. O ESP32 tem um LED por corredor e acende o LED quando a câmera daquele corredor vê alguém. Não há sensor físico.
+Projeto do Grupo 3 de Sistemas Embarcados da CESAR School. Até três celulares funcionam como câmeras de corredores de um mercado. Uma IA no computador conta as pessoas, e o painel mostra por qual corredor passa mais gente. O ESP32 tem um LED por corredor e acende o LED quando a câmera daquele corredor vê alguém. Um sensor infravermelho na porta da loja conta as entradas e serve de plano B: sem câmera ativa, cada passagem pela porta acende os três LEDs.
 
 | Integrante | GitHub | Responsabilidade |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ Projeto do Grupo 3 de Sistemas Embarcados da CESAR School. Até três celulares 
 3. Configure o Wi-Fi e o endereço do broker no [firmware](esp32-esp8266/README.md). Grave o sketch no ESP32 e conecte a placa à mesma rede do computador.
 4. Abra [o painel](http://localhost:1880/painel/) no computador que executa o Docker. Na aba Câmeras, clique em **Ligar todas** e leia cada QR code com um celular na mesma rede.
 5. Quando o ESP32 ficar online, ande em frente às câmeras, observe os LEDs e teste os três modos na aba Iluminação.
+6. Passe a mão em frente ao sensor da porta. O card **Entradas pela porta**, na aba Fluxo, e o contador `Porta` do monitor serial sobem a cada passagem. Com as câmeras desligadas, a passagem acende os três LEDs.
 
 O broker usa a porta 1883 e aceita conexões anônimas para a bancada. Use uma rede local confiável. O painel e o editor do Node-RED ficam disponíveis no computador que executa o Docker.
 
