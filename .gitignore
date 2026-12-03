@@ -16,3 +16,6 @@ entregas/
 /visao/certificado/
 .pytest_cache/
 *.pt
+
+/esp32-esp8266/simulacao/build/
+/esp32-esp8266/iluminacao/build/

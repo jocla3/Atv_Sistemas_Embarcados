@@ -11,6 +11,7 @@ struct Estado {
   bool zonas[NUM_ZONAS];
   int pessoas;
   Fonte fonte;
+  uint32_t porta;  // passagens pela porta desde que a placa ligou
   char confirmacao[33];
 };
 

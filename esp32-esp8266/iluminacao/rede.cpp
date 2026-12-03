@@ -151,7 +151,7 @@ bool algumaZona(const Estado &estado) {
 }
 
 bool mudou(const Estado &a, const Estado &b) {
-  return a.modo != b.modo || a.fonte != b.fonte || a.pessoas != b.pessoas ||
+  return a.modo != b.modo || a.fonte != b.fonte || a.pessoas != b.pessoas || a.porta != b.porta ||
          memcmp(a.zonas, b.zonas, sizeof(a.zonas)) != 0;
 }
 
@@ -163,7 +163,8 @@ bool publicar(const Estado &estado) {
     json["zonas"][NOMES_ZONAS[i]] = estado.zonas[i];
   }
   json["pessoas"] = estado.pessoas;
-  json["fonte"] = estado.fonte == Fonte::Camera ? "camera" : "nenhuma";
+  json["fonte"] = nomeFonte(estado.fonte);
+  json["porta"] = estado.porta;
   if (estado.confirmacao[0] != '\0') {
     json["confirmacao"] = estado.confirmacao;
   }
@@ -255,7 +256,7 @@ const char *nomeModo(Modo modo) {
 
 void iniciarRede() {
   if (WIFI_SSID[0] == '\0' || MQTT_HOST[0] == '\0') {
-    Serial.println("Wi-Fi/MQTT sem configuração. As luzes dependem da câmera e ficam apagadas.");
+    Serial.println("Wi-Fi/MQTT sem configuração. Só o sensor da porta acende as luzes.");
     return;
   }
 
@@ -277,7 +278,7 @@ void iniciarRede() {
       *fila = nullptr;
     }
   }
-  Serial.println("Rede indisponível. As luzes dependem da câmera e ficam apagadas.");
+  Serial.println("Rede indisponível. Só o sensor da porta acende as luzes.");
 }
 
 bool receberComando(Comando &comando) {

@@ -28,6 +28,15 @@ void verificarLeds(int um, int dois, int tres) {
     assert(saidas[27] == tres);
 }
 
+// Simula uma passagem: a saída do sensor cai, a task espera 20 ms, confirma e a saída volta.
+void passarNaPorta() {
+    niveis[PINO_SENSOR_PORTA] = LOW;
+    avancar(ESPERA_CONFIRMAR_DISPARO);
+    confirmarDisparo(millis());
+    niveis[PINO_SENSOR_PORTA] = HIGH;
+    avancar(10);  // o laço principal consome o disparo
+}
+
 void limpar() {
     modoAtual = Modo::Automatico;
     tempoApagarAtual = TEMPO_APAGAR_PADRAO;
@@ -79,7 +88,7 @@ void testarCameraParada() {
     avancar(4000);
     assert(fonteAtual == Fonte::Camera);
     avancar(1500);  // mais de 5 s sem dados
-    assert(fonteAtual == Fonte::Nenhuma && pessoas == 0);
+    assert(fonteAtual == Fonte::Sensor && pessoas == 0);
     avancar(2500);
     verificarLeds(LOW, LOW, LOW);
     avancarComCamera(500, 0, 0, 1, 1);  // a câmera volta
@@ -87,7 +96,7 @@ void testarCameraParada() {
     verificarLeds(LOW, LOW, HIGH);
     cameraOnline = false;  // status offline vale na hora, sem esperar 5 s
     avancar(300);
-    assert(fonteAtual == Fonte::Nenhuma);
+    assert(fonteAtual == Fonte::Sensor);
 }
 
 void testarUmaCameraCai() {
@@ -115,7 +124,7 @@ void testarViradaDoRelogio() {
     // millis() volta a zero depois de 49 dias.
     const Ocupacao antes = {{1, 0, 0}, 1, 0xFFFFFF00u, true};
     assert(escolherFonte(100, antes, true) == Fonte::Camera);
-    assert(escolherFonte(6000, antes, true) == Fonte::Nenhuma);
+    assert(escolherFonte(6000, antes, true) == Fonte::Sensor);
 
     // A presença expirada não pode "renascer" quando o contador dá a volta.
     Presenca p{};
@@ -124,7 +133,70 @@ void testarViradaDoRelogio() {
     assert(!zonaOcupada(p, false, 1500, 2));
 }
 
+void testarPlanoBSensorAcendeTodos() {
+    limpar();
+    tempoApagarAtual = 3;
+    const uint32_t antes = passagensPorta;
+    passarNaPorta();
+    assert(fonteAtual == Fonte::Sensor);
+    assert(passagensPorta == antes + 1);
+    verificarLeds(HIGH, HIGH, HIGH);
+    avancar(2500);
+    verificarLeds(HIGH, HIGH, HIGH);
+    avancar(600);
+    verificarLeds(LOW, LOW, LOW);
+}
+
+void testarComCameraSensorSoConta() {
+    limpar();
+    avancarComCamera(500, 0, 0, 0, 0);
+    const uint32_t antes = passagensPorta;
+    receberOcupacao(0, 0, 0, 0);
+    passarNaPorta();
+    assert(fonteAtual == Fonte::Camera);
+    assert(passagensPorta == antes + 1);
+    verificarLeds(LOW, LOW, LOW);
+}
+
+void testarFiltroDeDisparos() {
+    limpar();
+    const uint32_t antes = passagensPorta;
+    passarNaPorta();
+    avancar(100);
+    passarNaPorta();  // menos de 500 ms depois: mesma passagem
+    assert(passagensPorta == antes + 1);
+    avancar(600);
+    passarNaPorta();
+    assert(passagensPorta == antes + 2);
+
+    // Ruído: a saída já voltou ao nível alto quando a task confere.
+    niveis[PINO_SENSOR_PORTA] = HIGH;
+    avancar(600);
+    confirmarDisparo(millis());
+    avancar(10);
+    assert(passagensPorta == antes + 2);
+
+    FiltroDisparo f{};
+    assert(aceitarDisparo(f, 1000));
+    assert(!aceitarDisparo(f, 1499));
+    assert(aceitarDisparo(f, 1500));
+    FiltroDisparo virada{0xFFFFFF00u, true};  // millis() dando a volta
+    assert(!aceitarDisparo(virada, 100));
+    assert(aceitarDisparo(virada, 300));
+}
+
+void testarSensorRespeitaModoManual() {
+    limpar();
+    modoAtual = Modo::Desligada;
+    const uint32_t antes = passagensPorta;
+    passarNaPorta();
+    assert(passagensPorta == antes + 1);
+    verificarLeds(LOW, LOW, LOW);
+    modoAtual = Modo::Automatico;
+}
+
 int main() {
+    niveis[PINO_SENSOR_PORTA] = HIGH;  // sem obstáculo, a saída fica alta
     setup();
     verificarLeds(LOW, LOW, LOW);
     testarCadaCameraAcendeSeuLed();
@@ -134,5 +206,9 @@ int main() {
     testarUmaCameraCai();
     testarModosManuais();
     testarViradaDoRelogio();
-    std::cout << "LED por câmera, tempo para apagar, queda de câmera e modos verificados.\n";
+    testarPlanoBSensorAcendeTodos();
+    testarComCameraSensorSoConta();
+    testarFiltroDeDisparos();
+    testarSensorRespeitaModoManual();
+    std::cout << "LED por câmera, tempo para apagar, queda de câmera, modos, plano B do sensor e filtro de disparos verificados.\n";
 }

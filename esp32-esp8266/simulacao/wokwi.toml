@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = 'build/iluminacao.ino.merged.bin'
+elf = 'build/iluminacao.ino.elf'

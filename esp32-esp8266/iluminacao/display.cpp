@@ -51,7 +51,8 @@ void atualizarDisplay(uint32_t agora, const Estado &estado) {
   }
   tela.setTextSize(1);
   tela.setCursor(0, 40);
-  tela.printf("Camera: %s", estado.fonte == Fonte::Camera ? "ativa" : "parada");
+  tela.printf("%s  Porta: %u", estado.fonte == Fonte::Camera ? "Camera" : "Sensor",
+              static_cast<unsigned>(estado.porta));
   tela.setCursor(0, 48);
   tela.printf("Modo: %s", nomeModo(estado.modo));
   tela.setCursor(0, 56);
