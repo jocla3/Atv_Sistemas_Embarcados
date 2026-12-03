@@ -8,7 +8,7 @@ Broker local Mosquitto na porta 1883. No Node-RED em Docker, configure o host `m
 
 | Tópico | Publicador | Assinante | Conteúdo |
 | --- | --- | --- | --- |
-| grupo3/iluminacao/telemetria | ESP32 | Node-RED | JSON com luz, modo, zonas, pessoas e fonte |
+| grupo3/iluminacao/telemetria | ESP32 | Node-RED | JSON com luz, modo, zonas, pessoas, fonte e porta |
 | grupo3/iluminacao/comando | Node-RED | ESP32 | Modo em texto ou JSON com modo e id |
 | grupo3/iluminacao/status | ESP32/broker | Node-RED | online ou offline |
 | grupo3/iluminacao/config | Node-RED | ESP32 | JSON com lotacaoMax e tempoApagarS |
@@ -21,10 +21,10 @@ Broker local Mosquitto na porta 1883. No Node-RED em Docker, configure o host `m
 Exemplo de telemetria:
 
 ```json
-{"luz":true,"modo":"automatico","zonas":{"corredorA":true,"corredorB":false,"caixa":false},"pessoas":2,"fonte":"camera"}
+{"luz":true,"modo":"automatico","zonas":{"corredorA":true,"corredorB":false,"caixa":false},"pessoas":2,"fonte":"camera","porta":7}
 ```
 
-`pessoas` é inteiro entre 0 e 50. `luz` é booleano. `modo` assume `automatico`, `ligada` ou `desligada`. `luz` indica que alguma zona está acesa. `fonte` assume `camera` ou `nenhuma`. O dispositivo deve enviar telemetria periodicamente e após aplicar um comando válido.
+`pessoas` é inteiro entre 0 e 50. `luz` é booleano. `modo` assume `automatico`, `ligada` ou `desligada`. `luz` indica que alguma zona está acesa. `fonte` assume `camera` ou `sensor`: sem ocupação válida há mais de 5 s, ou com `grupo3/fluxo/status` em `offline`, a fonte é o sensor infravermelho da porta, e cada passagem acende os três LEDs pelo tempo para apagar. `porta` é inteiro a partir de 0 e conta as passagens pela porta desde que a placa ligou, com qualquer fonte. O Node-RED ainda aceita `nenhuma`, de firmwares anteriores, e a trata como `sensor`. O dispositivo deve enviar telemetria periodicamente e após aplicar um comando válido.
 
 Comandos usam QoS 0 e `retain=false`. O ESP32 deve ignorar mensagens desconhecidas. Repetir um comando válido deve manter o mesmo estado. O status deve usar retenção e Last Will `offline`. Ao conectar, o dispositivo publica `online` e seu estado atual.
 
@@ -32,7 +32,7 @@ Os botões de diagnóstico do Node-RED enviam os modos em texto. O painel envia 
 
 O Node-RED fornece `GET /api/estado` e `POST /api/comando`. Para enviar um comando, use o tipo `application/json` e o campo `modo`. A API responde com HTTP 202 e um identificador quando encaminha o comando ao broker. Sem telemetria recente ou conexão ativa, responde com HTTP 503.
 
-O cliente da demonstração usa o campo opcional `simulado: true` na telemetria. Assim, o painel identifica as leituras e confirmações do teste.
+O cliente da demonstração usa o campo opcional `simulado: true` na telemetria e simula uma passagem pela porta a cada 8 s (`GRUPO3_DEMO_PORTA_S`, 0 desliga). Assim, o painel identifica as leituras e confirmações do teste.
 
 ## Fluxo de pessoas
 
