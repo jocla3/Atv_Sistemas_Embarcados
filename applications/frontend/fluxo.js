@@ -43,8 +43,12 @@
         $('fx-total').textContent = d.total ?? '—';
         $('fx-estado').textContent = d.online ? (d.simulado ? 'Dados simulados' : 'Câmeras ativas') : 'Nenhuma câmera ativa';
         $('fx-passagens').textContent = d.passagensHoje;
-        $('fx-fonte').textContent = d.placa ? { camera: 'Ativa', nenhuma: 'Parada' }[d.placa.fonte] : '—';
-        $('fx-fonte-nota').textContent = !d.placa ? 'ESP32 sem dados' : d.placa.simulado ? 'Cliente de teste' : 'Informado pelo ESP32';
+        $('fx-fonte').textContent = d.placa ? { camera: 'Câmera', sensor: 'Sensor' }[d.placa.fonte] : '—';
+        $('fx-fonte-nota').textContent = !d.placa ? 'ESP32 sem dados' : d.placa.simulado ? 'Cliente de teste' :
+            d.placa.fonte === 'sensor' ? 'Sem câmera: a porta acende as luzes' : 'Informado pelo ESP32';
+        $('fx-porta').textContent = d.placa?.porta ?? '—';
+        $('fx-porta-nota').textContent = !d.placa ? 'ESP32 sem dados' :
+            d.placa.porta === null ? 'Firmware sem sensor' : 'Desde que a placa ligou';
         const alerta = $('fluxo-alerta');
         const mensagem = d.lotado ? `Lotação ultrapassada: ${d.total} pessoas, limite de ${d.config.lotacaoMax}.` : '';
         if (alerta.textContent !== mensagem) alerta.textContent = mensagem;
@@ -267,7 +271,7 @@
                 }
             } catch {
                 dados = null;
-                for (const id of ['fx-total', 'fx-passagens', 'fx-fonte']) $(id).textContent = '—';
+                for (const id of ['fx-total', 'fx-passagens', 'fx-porta', 'fx-fonte']) $(id).textContent = '—';
                 $('fx-estado').textContent = 'Sem conexão com o servidor';
                 $('fluxo-alerta').hidden = true;
             }
